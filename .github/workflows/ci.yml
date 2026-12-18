@@ -38,6 +38,10 @@ jobs:
   e2e:
     # The locked Playwright release ships Chromium for Ubuntu 24.04.
     runs-on: ubuntu-24.04
+    container:
+      # Match the locked Playwright version and use its preinstalled Chromium.
+      image: mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53
+      options: --ipc=host
 
     steps:
       - uses: actions/checkout@v4
@@ -50,9 +54,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
-
-      - name: Install Playwright
-        run: npx playwright install --with-deps chromium
 
       - name: Build Storybook
         run: npm run build-storybook

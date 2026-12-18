@@ -43,17 +43,14 @@ test.describe('ImageAnnotator E2E', () => {
     })
 
     test('zoom controls work', async ({ page }) => {
-      const zoomText = page.locator('.tabular-nums').first()
-      const initialZoom = await zoomText.textContent()
-      expect(initialZoom).toContain('100%')
+      const zoomText = page.getByText(/^\d+%$/)
+      await expect(zoomText).toHaveText('100%')
 
       await page.getByTitle('Zoom In').click()
-      const zoomedIn = await zoomText.textContent()
-      expect(zoomedIn).not.toBe('100%')
+      await expect(zoomText).toHaveText('120%')
 
       await page.getByTitle('Reset View').click()
-      const resetZoom = await zoomText.textContent()
-      expect(resetZoom).toContain('100%')
+      await expect(zoomText).toHaveText('100%')
     })
 
     test('pagination shows for multiple images', async ({ page }) => {
@@ -107,9 +104,9 @@ test.describe('ImageAnnotator E2E', () => {
       await labelBtn.click()
 
       // Dropdown should show all labels
-      await expect(page.getByText('Dog')).toBeVisible()
-      await expect(page.getByText('Bird')).toBeVisible()
-      await expect(page.getByText('Car')).toBeVisible()
+      for (const name of ['Dog', 'Bird', 'Car']) {
+        await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
+      }
     })
   })
 
@@ -120,9 +117,11 @@ test.describe('ImageAnnotator E2E', () => {
     })
 
     test('shows initial annotations in list', async ({ page }) => {
-      await expect(page.getByText('Annotations (2)')).toBeVisible()
-      await expect(page.getByText('Cat')).toBeVisible()
-      await expect(page.getByText('Dog')).toBeVisible()
+      const heading = page.getByText('Annotations (2)', { exact: true })
+      await expect(heading).toBeVisible()
+      const list = heading.locator('..')
+      await expect(list.getByText('Cat', { exact: true })).toBeVisible()
+      await expect(list.getByText('Dog', { exact: true })).toBeVisible()
     })
 
     test('data preview shows YOLO format for initial annotations', async ({ page }) => {
@@ -132,9 +131,8 @@ test.describe('ImageAnnotator E2E', () => {
       await expect(page.getByText('YOLO Preview')).toBeVisible()
       await expect(page.getByText('2 annotations')).toBeVisible()
       // Should show YOLO detection format
-      const pre = page.locator('pre')
-      const text = await pre.textContent()
-      expect(text).toContain('0 ') // classId 0 for cat
+      const preview = page.locator('pre:visible')
+      await expect(preview).toHaveText(/^0 (?:[\d.]+ ){3}[\d.]+\n1 (?:[\d.]+ ){3}[\d.]+$/)
     })
   })
 
